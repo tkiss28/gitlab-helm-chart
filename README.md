@@ -83,6 +83,22 @@ gitlab:
 Once published to `charts.validatedpatterns.io`, switch to the
 `chart: gitlab` + `chartVersion:` multisource style.
 
+## Troubleshooting
+
+**Login fails on a fresh install and `User.find(1)` does not exist.** The
+image seeds the root account (`db:seed_fu`, reading `GITLAB_ROOT_PASSWORD`)
+only during first boot; if the container restarts while PostgreSQL is still
+warming up, the second boot sees an existing schema and skips seeding
+entirely. Re-run the seed step:
+
+```bash
+kubectl -n gitlab exec deploy/gitlab -- ./bin/rails db:seed_fu
+```
+
+Note GitLab's password complexity check applies: a password made of common
+word combinations (e.g. `gitlab-devtest`) is rejected by the seed with
+"Password must not contain commonly used combinations of words and letters".
+
 ## Development
 
 ```bash
