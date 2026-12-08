@@ -30,7 +30,9 @@ gitlab:
   # Root password. Either set rootPassword (the chart renders the Secret) or
   # leave it empty and have an external mechanism (e.g. External Secrets
   # Operator) create a Secret with a `password` key under the name in
-  # rootPasswordSecret.
+  # rootPasswordSecret. MUST pass GitLab's password complexity check: a
+  # weak one makes the first-boot seed fail, and the restarted container
+  # skips seeding -- GitLab comes up with no root user at all.
   rootPassword: ""
   rootPasswordSecret: gitlab-root-password
 

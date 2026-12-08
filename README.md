@@ -86,18 +86,26 @@ Once published to `charts.validatedpatterns.io`, switch to the
 ## Troubleshooting
 
 **Login fails on a fresh install and `User.find(1)` does not exist.** The
-image seeds the root account (`db:seed_fu`, reading `GITLAB_ROOT_PASSWORD`)
-only during first boot; if the container restarts while PostgreSQL is still
-warming up, the second boot sees an existing schema and skips seeding
-entirely. Re-run the seed step:
+image creates the root account (`db:seed_fu` → `db/fixtures/production/003_admin.rb`,
+reading `GITLAB_ROOT_PASSWORD`) only during first boot. If that seed step
+fails — most commonly because the password is rejected by GitLab's complexity
+check ("must not contain commonly used combinations of words and letters";
+`gitlab-devtest` fails, a random 16-character string passes) — the container
+exits 1, restarts, and the second boot sees an existing schema and skips
+seeding entirely. GitLab then comes up looking healthy but with zero users.
+Two preventions:
+
+- Use a strong `gitlab.rootPassword` at install time.
+- If it already happened, re-run the seed step (it is idempotent while the
+  users table is empty):
 
 ```bash
 kubectl -n gitlab exec deploy/gitlab -- ./bin/rails db:seed_fu
 ```
 
-Note GitLab's password complexity check applies: a password made of common
-word combinations (e.g. `gitlab-devtest`) is rejected by the seed with
-"Password must not contain commonly used combinations of words and letters".
+Consumers that seed GitLab (like tssc's initialization Job) should self-heal:
+before minting the root PAT, check `User.count`, and run `db:seed_fu` when it
+is zero.
 
 ## Development
 
