@@ -1,0 +1,34 @@
+suite: route exposure
+templates:
+  - rt-gitlab.yaml
+tests:
+  - it: derives the host from cluster.subdomain
+    set:
+      cluster:
+        subdomain: apps.example.com
+    asserts:
+      - equal:
+          path: spec.host
+          value: gitlab-NAMESPACE.apps.example.com
+      - equal:
+          path: metadata.annotations
+          value:
+            argocd.argoproj.io/sync-wave: "2"
+            haproxy.router.openshift.io/timeout: "300s"
+      - equal:
+          path: spec.tls.termination
+          value: edge
+  - it: prefers an explicit gitlab.host
+    set:
+      cluster:
+        subdomain: apps.example.com
+      gitlab:
+        host: gitlab.example.com
+    asserts:
+      - equal:
+          path: spec.host
+          value: gitlab.example.com
+  - it: fails without a subdomain or explicit host
+    asserts:
+      - failedTemplate:
+          errorMessage: Set cluster.subdomain (or gitlab.host)

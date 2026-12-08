@@ -1,0 +1,16 @@
+apiVersion: v2
+name: gitlab
+description: >-
+  Single-pod GitLab CE with PostgreSQL and Redis for OpenShift: a Validated
+  Patterns building block that installs GitLab itself, edge Route included,
+  at demo footprint. Seeding (groups, repositories, webhooks, tokens) stays
+  with the consuming pattern.
+type: application
+version: 0.1.0
+appVersion: "17.4.1"
+home: https://about.gitlab.com
+sources:
+  - https://github.com/tkiss28/gitlab-helm-chart
+  - https://github.com/redhat-ads-tech/ocp-app-platform-demo-helm
+maintainers:
+  - name: Tamas Kiss

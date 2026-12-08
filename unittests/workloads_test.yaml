@@ -1,0 +1,65 @@
+suite: workloads and configuration
+templates:
+  - deploy-gitlab.yaml
+  - deploy-postgresql.yaml
+  - deploy-redis.yaml
+  - cm-gitlab.yaml
+  - pvc-gitlab.yaml
+tests:
+  - it: wires the deployment to the root password secret and image
+    set:
+      cluster:
+        subdomain: apps.example.com
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: quay.io/redhat-gpte/gitlab:17.4.1
+        template: deploy-gitlab.yaml
+      - equal:
+          path: spec.template.spec.containers[0].env[0].valueFrom.secretKeyRef.name
+          value: gitlab-root-password
+        template: deploy-gitlab.yaml
+  - it: derives DB and Redis endpoints inside the namespace
+    set:
+      cluster:
+        subdomain: apps.example.com
+    asserts:
+      - documentIndex: 0
+        equal:
+          path: data.DB_HOST
+          value: gitlab-postgresql.NAMESPACE.svc
+        template: cm-gitlab.yaml
+      - documentIndex: 0
+        equal:
+          path: data.REDIS_HOST
+          value: gitlab-redis.NAMESPACE.svc
+        template: cm-gitlab.yaml
+      - documentIndex: 0
+        equal:
+          path: data.GITLAB_HOST
+          value: gitlab-NAMESPACE.apps.example.com
+        template: cm-gitlab.yaml
+  - it: sizes the data PVC from values
+    set:
+      cluster:
+        subdomain: apps.example.com
+      gitlab:
+        pvcSize: 5Gi
+    asserts:
+      - equal:
+          path: spec.resources.requests.storage
+          value: 5Gi
+        template: pvc-gitlab.yaml
+  - it: runs the pinned postgresql image
+    set:
+      cluster:
+        subdomain: apps.example.com
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: quay.io/redhat-gpte/gitlab-postgresql:14
+        template: deploy-postgresql.yaml
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: redis:6.2.6
+        template: deploy-redis.yaml

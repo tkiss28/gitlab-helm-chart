@@ -1,0 +1,12 @@
+# Example consumer values: install a working GitLab in one command.
+#
+#   helm upgrade --install gitlab ./ -n gitlab --create-namespace \
+#     -f values-example.yaml
+#
+cluster:
+  subdomain: apps.cluster-abcde.example.com
+
+gitlab:
+  # For a standalone install; patterns usually let External Secrets
+  # Operator create gitlab.rootPasswordSecret instead.
+  rootPassword: change-me

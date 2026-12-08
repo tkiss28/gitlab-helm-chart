@@ -1,0 +1,75 @@
+# -----------------------------------------------------------------------------
+# GitLab building block for Validated Patterns.
+#
+# Extracted from tssc-validated-pattern components/gitlab (which adapted it
+# from redhat-ads-tech/ocp-app-platform-demo-helm v1.4.2). This chart
+# delivers GitLab itself; the seeding Job (groups, repositories, webhooks,
+# access tokens) stays in the consuming pattern and drives GitLab through
+# the Route, the API and the root-PAT script mounted at /scripts.
+#
+# The only value that MUST be set per cluster is cluster.subdomain;
+# everything else derives from it.
+# -----------------------------------------------------------------------------
+
+cluster:
+  # Apps subdomain of the target cluster, e.g. apps.cluster-abcde.example.com.
+  # No leading dot. Required (unless gitlab.host is set explicitly).
+  subdomain: ""
+
+gitlab:
+  image: quay.io/redhat-gpte/gitlab:17.4.1
+
+  # Public hostname. Leave empty to derive `gitlab-<namespace>.<subdomain>`,
+  # which is what the OpenShift router gives the Route below.
+  host: ""
+  https: "true"
+
+  # Size of the repository/data PVC mounted at /home/git/data.
+  pvcSize: 10Gi
+
+  # Root password. Either set rootPassword (the chart renders the Secret) or
+  # leave it empty and have an external mechanism (e.g. External Secrets
+  # Operator) create a Secret with a `password` key under the name in
+  # rootPasswordSecret.
+  rootPassword: ""
+  rootPasswordSecret: gitlab-root-password
+
+  email:
+    address: "gitlab@rhdemo.com"
+    displayName: "GitLab Admin"
+    replyTo: "noreply@rhdemo.com"
+  rootEmail: "root@rhdemo.com"
+
+  smtp:
+    enabled: "false"
+    domain: "rhdemo.com"
+    host: ""
+    port: "587"
+    user: "gitlab"
+    password: "gitlab"
+
+  ssh:
+    # Leave empty to derive `gitlab-ssh-<namespace>.<subdomain>`. Only used in
+    # the clone URL GitLab advertises; the Route serves HTTPS only.
+    host: ""
+    port: "22"
+
+  # GitLab refuses to boot without these; they key the encrypted columns in
+  # the database. Any stable string works for a throwaway demo, but changing
+  # them after first boot orphans every stored credential.
+  keyBase:
+    db: "0123456789"
+    otp: "0123456789"
+    secret: "0123456789"
+
+postgresql:
+  image: quay.io/redhat-gpte/gitlab-postgresql:14
+  dbUser: gitlab
+  # Demo-grade default, kept identical to the values tssc installs with.
+  dbPassword: passw0rd
+  dbName: gitlab_production
+  pvcSize: 10Gi
+
+redis:
+  image: redis:6.2.6
+  pvcSize: 10Gi
